@@ -1,5 +1,5 @@
 from importlib.resources import path
-from Sagittarius_A import Ui_SagittariusA
+from _002_Sagittarius_A import Ui_SagittariusA
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget,
     QSplitter, QVBoxLayout, QHBoxLayout,
     QGridLayout, QScrollBar, QSizePolicy,
@@ -26,7 +26,7 @@ from enum import Enum, auto
 from typing import cast
 from pathlib import Path
 from tree_sitter import Language, Parser
-from LSPManager import *
+from _007_LSPManager import *
 import tree_sitter_python
 import json
 import os

@@ -10,7 +10,7 @@ from PySide6.QtCore import (QUrl, Qt)
 from urllib.parse import unquote
 
 from pathlib import Path
-from anNaylam import *
+from _006_anNaylam import *
 import re
 
 class editTabs(QTabWidget):

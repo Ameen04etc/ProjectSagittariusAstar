@@ -1,5 +1,5 @@
 from importlib.resources import path
-from Sagittarius_A import Ui_SagittariusA
+from _002_Sagittarius_A import Ui_SagittariusA
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget,
                                QSplitter, QVBoxLayout, QHBoxLayout,
                                QScrollBar)
@@ -15,9 +15,9 @@ from PySide6.QtGui import     (QPainter, QColor, QPen,
 from numba import njit
 import os
 import numpy as np
-from supernovaEngine import *
-from epsilonMajoris import *
-from editTabs import *
+from _004_supernovaEngine import *
+from _005_epsilonMajoris import *
+from _008_editTabs import *
 from data import *
 
 

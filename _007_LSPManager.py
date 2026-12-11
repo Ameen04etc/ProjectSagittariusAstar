@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.resources import path
 from typing import Dict, List, Optional
-from Sagittarius_A import Ui_SagittariusA
+from _002_Sagittarius_A import Ui_SagittariusA
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget,
     QSplitter, QVBoxLayout, QHBoxLayout,
     QGridLayout, QScrollBar, QSizePolicy,
@@ -27,7 +27,6 @@ from enum import Enum, auto
 from typing import cast
 from tree_sitter import Language, Parser
 from urllib.parse import unquote
-from LSPManager import *
 import tree_sitter_python
 import json
 import os

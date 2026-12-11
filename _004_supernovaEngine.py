@@ -7,7 +7,7 @@ import os
 os.add_dll_directory(r"C:\opencv\build\x64\vc16\bin")
 os.add_dll_directory(r"C:\Qt\6.11.1\msvc2022_64\bin")
 from importlib.resources import path
-from Sagittarius_A import Ui_SagittariusA
+from _002_Sagittarius_A import Ui_SagittariusA
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget,
                                QSplitter, QVBoxLayout, QHBoxLayout,
                                QGridLayout, QScrollBar, QSizePolicy,

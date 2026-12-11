@@ -4,7 +4,7 @@
 
 
 from importlib.resources import path
-from Sagittarius_A import Ui_SagittariusA
+from _002_Sagittarius_A import Ui_SagittariusA
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget,
                                QSplitter, QVBoxLayout, QHBoxLayout,
                                QGridLayout, QScrollBar, QSizePolicy,
