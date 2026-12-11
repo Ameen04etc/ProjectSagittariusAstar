@@ -1,0 +1,15 @@
+# Sagittarius A* Python runtime dependencies
+# Target: Windows x64 with CPython 3.14 (matches the included .pyd extensions)
+# Install with: python -m pip install -r requirements.txt
+#
+# Pyright is installed separately through npm because the editor launches
+# pyright-langserver.cmd. Install Node.js, then run:
+# npm install -g pyright@1.1.413
+
+PySide6==6.11.1
+shiboken6==6.11.1
+numpy==2.4.6
+numba==0.65.1
+opencv-python==4.13.0.92
+tree-sitter==0.26.0
+tree-sitter-python==0.25.0
