@@ -10,7 +10,8 @@
 
 from PySide6.QtCore import (QCoreApplication, QDate, QDateTime, QLocale,
     QMetaObject, QObject, QPoint, QRect,
-    QSize, QTime, QUrl, Qt)
+    QSize, QTime, QUrl, Qt,
+    QTimer)
 from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
@@ -18,10 +19,54 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout,
     QHeaderView, QLayout, QLineEdit, QMainWindow,
     QSizePolicy, QSplitter, QStackedWidget, QTabWidget,
-    QToolButton, QTreeView, QVBoxLayout, QWidget)
+    QToolButton, QTreeView, QVBoxLayout, QWidget,
+    QPushButton, QStyle, QStylePainter, QStyleOptionButton)
 
-from pathlineedit import PathLineEdit
-from vpushbutton import VPushButton
+
+class PathLineEdit(QLineEdit):
+
+    def focusInEvent(self, event):
+        super().focusInEvent(event)
+
+        QTimer.singleShot(
+            0,
+            self.selectAll
+        )
+
+
+class VPushButton(QPushButton):
+
+    def sizeHint(self):
+        size = super().sizeHint()
+        return QSize(size.height(), size.width())
+
+    def minimumSizeHint(self):
+        # size = super().minimumSizeHint()
+        # return QSize(size.height(), size.width())
+        return QSize(0, 0)
+
+    def paintEvent(self, event):
+
+        painter = QStylePainter(self)
+
+        painter.rotate(-90)
+        painter.translate(-self.height(), 0)
+
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+
+        option.rect.setRect(
+            0,
+            0,
+            self.height(),
+            self.width()
+        )
+
+        painter.drawControl(
+            QStyle.ControlElement.CE_PushButton,
+            option
+        )
+
 
 class Ui_SagittariusA(object):
     def setupUi(self, SagittariusA):
