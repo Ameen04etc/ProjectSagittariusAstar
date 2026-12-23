@@ -15,7 +15,7 @@ dist/
 *.egg-info/
 
 # Compiled Python extensions
-*.pyd
+# *.pyd
 
 # C/C++ build files
 *.obj
