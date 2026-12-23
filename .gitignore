@@ -1,6 +1,6 @@
 # Python
 __pycache__/
-*.py[cod]
+*.py[co]
 *$py.class
 
 # Virtual environments
