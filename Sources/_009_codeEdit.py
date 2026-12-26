@@ -105,11 +105,14 @@ def angle(v1 : tuple, v2 : tuple) -> float:
     return np.degrees(np.arccos(cos_theta))
 
 
-def cursSort(cursList : list[TextCursor], reverse = False):
-    cursList.sort(key = lambda cursor: (
-        cursor.absoluteCoord().row(),
-        cursor.Coord().col()
-    ), reverse = reverse)
+def cursSort(cursList : list[TextCursor], descending = False):
+    cursList.sort(
+        key = lambda cursor: (
+            cursor.absoluteCoord().row(),
+            cursor.Coord().col()
+        ),
+        reverse = descending
+    )
 
 
 class CoordinateType(Enum):
@@ -117,10 +120,24 @@ class CoordinateType(Enum):
     ABSOLUTE = auto()
 
 
-class dummyCursorType(Enum):
+class CursorType(Enum):
     UNASSIGNED = auto()
-    TRANSFER = auto()
-    EXTRA    = auto()
+    MAIN       = auto()
+    DUMMY      = auto()
+    TRANSFER   = auto()
+
+
+class CursNavType(Enum):
+    NAV_RIGHT = auto()
+    NAV_LEFT  = auto()
+    NAV_UP    = auto()
+    NAV_DN    = auto()
+    MOVE      = auto()
+    NAV_START = auto()
+    NAV_END   = auto()
+    BLK_START = auto()
+    BLK_END   = auto()
+
 
 
 class textEdit(QWidget):
@@ -128,9 +145,9 @@ class textEdit(QWidget):
     def __init__(self, parent):
         super().__init__(parent)
         self._document = textDocument()
-        self._Cursor = TextCursor(editor = self, doc = self.document())
-        self.extraCursors : list[dummyCursor] = []
-        self.transferCurs : dummyCursor | None = None
+        self._Cursor = TextCursor(editor = self, doc = self.document(), cursType = CursorType.MAIN)
+        self.extraCursors : list[TextCursor] = []
+        self.transferCurs : TextCursor | None = None
         self.editFlag = False
 
         self.Font = QFont()
@@ -297,14 +314,14 @@ class textEdit(QWidget):
             painter.drawLine(x, y + 1.2, x, y + self.cellH - 1.2)
 
             for curs in self.extraCursors:
-                if curs.type == dummyCursorType.EXTRA:
+                if curs.type == CursorType.DUMMY:
                     x = curs.visibleCoord().col() * self.cellW + self.leftMargin() - self._scrollX
                     y = curs.visibleCoord().row() * self.cellH + self.topMargin() - self._scrollY
                     if x == 0: x = 1
                     painter.drawLine(x, y + 1.2, x, y + self.cellH - 1.2)
     
         if self.hasFocus():
-            if (self.transferCurs is not None) and (self.transferCurs.type == dummyCursorType.TRANSFER) and self.selectTransfer:
+            if (self.transferCurs is not None) and (self.transferCurs.type == CursorType.TRANSFER) and self.selectTransfer:
                 cursorPen = QPen(QColor(200, 200, 200, 255), self.cursWidth)
                 cursorPen.setDashPattern([0.5, 1.5])
                 painter.setPen(cursorPen)
@@ -546,14 +563,14 @@ class textEdit(QWidget):
 
     def newLine(self, visPosition : textPosition | tuple | None = None, enumerate = True, dispatch = False):
         if visPosition is None:
-            self.textCursor().newLine(enumerate = enumerate)
+            self.textCursor().newLine(dispatch = dispatch)
 
         elif isinstance(visPosition, textPosition):
             visRow = visPosition.row()
             col = visPosition.col()
             cursor = TextCursor(editor = self, doc = self.document(), visRow = visRow, visCol = col)
             self.extraCursors.append(cursor)
-            self.textCursor().newLine(cursor = cursor, enumerate = enumerate)
+            self.textCursor().newLine(cursor = cursor, dispatch = dispatch)
 
         elif isinstance(visPosition, tuple):
             visRow = visPosition[0]
@@ -563,7 +580,7 @@ class textEdit(QWidget):
                 col = self.document().findBlockByVisibleNumber(visRow)
             cursor = TextCursor(editor = self, doc = self.document(), visRow = visRow, visCol = col)
             self.extraCursors.append(cursor)
-            self.textCursor().newLine(cursor = cursor, enumerate = enumerate)
+            self.textCursor().newLine(cursor = cursor, dispatch = dispatch)
 
         if dispatch: self.commandDispatch()
 
@@ -830,6 +847,8 @@ class textEdit(QWidget):
             row = absPosition.visibleCoord().row()
             col = absPosition.Coord().col()
 
+        print("pasted text =", repr(text))
+
         if dispatch:
             self.commandDispatch()
             if absPosition is None:
@@ -842,14 +861,15 @@ class textEdit(QWidget):
         nLine = 0
         lines = text.split('\n')
         totalLines = len(lines)
-        if debug: print("No of Pasted lines =", totalLines)
+        if debug:
+            print("No of Pasted lines =", totalLines)
+            self.debug(absPosition.row() - 10, absPosition.row() + 10)
 
         for i, line in enumerate(reversed(lines)):
+            if debug: print("Iter =", i)
             if line:
                 self.insert(text = line, absPosition = absPosition, moveRight = False)
-            if debug:
-                print("Line No =", i, "Line Text =", (line))
-                self.debug(2380, 2398)
+            if debug: self.debug(absPosition.row() - 10, absPosition.row() + 10)
 
             if i < totalLines - 1:
                 nLine += 1
@@ -857,20 +877,22 @@ class textEdit(QWidget):
                     nLine = 0
                     self.update()
 
-                self.newLine(visPosition = (row, col), enumerate=False)
+                self.newLine(enumerate=False)
+                if debug:
+                    print("New Line")
+                    self.debug(absPosition.row() - 10, absPosition.row() + 10)
                 self.textCursor().navBlockEnd()
+                if debug: self.debug(absPosition.row() - 10, absPosition.row() + 10)
                 self.textCursor().navUp()
+                if debug: self.debug(absPosition.row() - 10, absPosition.row() + 10)
                 self.textCursor().moveToCol(col)
 
-                if debug:
-                    print("NewLine")
-                    self.debug(2380, 2398)
-
         self.textCursor().navBlockEnd()
+        if debug: self.debug(absPosition.row() - 10, absPosition.row() + 10)
         self.textCursor().moveToCol(col)
         self.document().reEnumerate()
 
-        if debug: self.debug(2380, 2398)
+        if debug: self.debug(absPosition.row() - 10, absPosition.row() + 10)
 
         nRows = text.count('\n')
         if nRows > 0:
@@ -889,7 +911,7 @@ class textEdit(QWidget):
             Anchor = Anchor
         )
 
-        if debug: self.debug(2380, 2398)
+        if debug: self.debug(absPosition.row() - 10, absPosition.row() + 10)
 
         self.update()
 
@@ -1231,9 +1253,9 @@ class textEdit(QWidget):
 
         self.mousePressed = True
         if event.button() == Qt.RightButton:
-            self.showReason = True
+            # self.showReason = True
             print(self.document().lineLog)
-            self.debug(2380, 2398)
+            self.debug()
         self.mouseX = event.position().x()
         self.mouseY = event.position().y()
         x = self.mouseX + self._scrollX - self.leftMargin()
@@ -1249,6 +1271,7 @@ class textEdit(QWidget):
             else:
                 self.textCursor().moveTo(visRow = row, col = col, scroll = False)
         self.textCursor().moveTo(visRow = row, col = col, scroll = False)
+
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event : QMouseEvent):
@@ -1272,7 +1295,7 @@ class textEdit(QWidget):
                 else:
                     cursor = self.transferCurs
                     if self.transferCurs is None:
-                        cursor = dummyCursor(editor = self, doc = self.document(), cursType = dummyCursorType.TRANSFER)
+                        cursor = TextCursor(editor = self, doc = self.document(), cursType = CursorType.TRANSFER)
                         cursor.cursVisible = True
                         self.transferCurs = cursor
                     cursor.moveTo(visRow = row, col = col)
@@ -1384,6 +1407,7 @@ class textEdit(QWidget):
         event.accept()
 
     def mouseDoubleClickEvent(self, event : QMouseEvent):
+        print("\n-------\n")
         if self.quadClickEN:
             self.quadClicked = True
             self.textCursor().navToStart(scroll = False)
@@ -1501,22 +1525,24 @@ class textEdit(QWidget):
         super().focusOutEvent(event)
 
     def debug(self, startRow = None, stopRow = None):
+        print("<DEBUG START>")
         text = ""
         cursRow = self.textCursor().absoluteCoord().row()
         cursCol = self.textCursor().Coord().col()
         ancRow = self.textCursor().anchor().absoluteCoord().row()
         ancCol = self.textCursor().anchor().col()
-        if startRow is None:
+        if startRow is None or startRow < 0:
             startRow = 0
-        if stopRow is None:
-            stopRow = self.document().totalBlocks()
+        if stopRow is None or stopRow >= self.document().totalBlocks():
+            stopRow = self.document().totalBlocks() - 1
         nRows = stopRow - startRow + 1
-        blocks = self.document().blocks()[startRow:stopRow]
+        blocks = self.document().blocks()[startRow : stopRow + 1]
 
         if ancRow == cursRow and ancCol == cursCol:
             drawAnch = False
         else:
             drawAnch = True
+
         if drawAnch:
             for i, block in enumerate(blocks):
                 if i + startRow == cursRow or i + startRow == ancRow:
@@ -1542,7 +1568,7 @@ class textEdit(QWidget):
                 if i < nRows - 1:
                     text += '\n'
         print(text)
-        print("=========================================================================")
+        print("<DEBUG END>")
 
 
 class command:
@@ -1587,7 +1613,7 @@ class deleteTextCommand(command):
     def undo(self):
         absPosition = textPosition(row = self.position[0], col = self.position[1])
         # print("pasted text =", repr(self.text))
-        self.editor.pasteText(text = self.text, absPosition = absPosition, Anchor = self.selection, debug = True)
+        self.editor.pasteText(text = self.text, absPosition = absPosition, Anchor = self.selection, debug = False)
 
     def redo(self):
         nDel = len(self.text)
@@ -1606,6 +1632,7 @@ class cutCommand(command):
         self.document = document
         self.position = absPosition
         self.text     = text
+        print(text)
         self.config()
 
     def undo(self):
@@ -1738,6 +1765,36 @@ class deleteLineCommand(command):
         del self.document.blocks()[self.absRow]
         del self.document.visibleBlocks()[self.visRow]
         self.document.reEnumerate()
+
+
+class newCursorCommand(command):
+    def __init__(self, editor : textEdit, document : textDocument, absPosition : tuple):
+        super().__init__()
+        self.editor = editor
+        self.document = document
+        self.cursor = TextCursor(editor = editor, doc = document, absRow = absPosition[0], absCol = absPosition[1], cursType = CursorType.DUMMY)
+        self.editor.extraCursors.append(self.cursor)
+
+    def undo(self):
+        self.editor.extraCursors.remove(self.cursor)
+
+    def redo(self):
+        self.editor.extraCursors.append(self.cursor)
+
+
+class remCursorCommand(command):
+    def __init__(self, editor : textEdit, document : textDocument, cursor : TextCursor):
+        super().__init__()
+        self.editor = editor
+        self.document = document
+        self.cursor = cursor
+        self.editor.extraCursors.remove(self.cursor)
+
+    def undo(self):
+        self.editor.extraCursors.append(self.cursor)
+
+    def redo(self, document):
+        self.editor.extraCursors.remove(self.cursor)
 
 
 class UndoRedoManager:
@@ -1927,9 +1984,11 @@ class textCell:
 
 class TextCursor:
 
-    def __init__(self, editor : textEdit, doc : textDocument, visRow = None, visCol = None, absRow = None, absCol = None):
+    def __init__(self, editor : textEdit, doc : textDocument, visRow = None, visCol = None, absRow = None, absCol = None, cursType : CursorType = CursorType.UNASSIGNED):
         self._doc = doc
         self._edit = editor
+        self.type = cursType
+
         if visRow is not None and visCol is not None:
             self._coord = pairedPosition(doc = self._doc, visRow = visRow, visCol = visCol)
             self._anchor = pairedPosition(doc = self._doc, visRow = visRow, visCol = visCol)
@@ -2045,34 +2104,32 @@ class TextCursor:
         if maxConfig:
             QTimer.singleShot(100, self.editor().maxScrollConfig)
 
-    def newLine(self, cursor : TextCursor | None = None, enumerate = True):
+    def newLine(self, cursor : TextCursor | None = None, dispatch = False):
+        print("<NEWLINE START>")
         maxconfig = False
         doc = self.document()
 
         cursList = self.editor().extraCursors.copy()
         cursList.append(self.editor().textCursor())
-        if cursor is not None and cursor not in cursList: cursList.append(cursor)
-        cursSort(cursList = cursList)
+        if cursor is not None and cursor not in self.editor().extraCursors: cursList.append(cursor)
+        cursSort(cursList = cursList, descending = True)
 
-        if cursor is not None:
-            idx = cursList.index(cursor)
-            cursList = cursList[idx:]
+        i = len(cursList) - 1
+        print("Length =", len(cursList))
 
-        if len(cursList) > 1: enumerate = True
-
-        i = 0
         for cursor in cursList:
             if not maxconfig and cursor.block().totalCharacters() >= self.editor().longLine:
                 maxconfig = True
+                break
 
-            if i != 0: cursor.Coord().set_Absolute_Row(cursor.absoluteCoord().row() + i)
-
+        for cursor in cursList:
             visRow = cursor.visibleCoord().row()
             col = cursor.visibleCoord().col()
             absRow = cursor.Coord().visibleToAbsolute(visRow)
 
-            command = newLineCommand(self.editor(), doc, (cursor.absoluteCoord().row(), cursor.Coord().col()))
-            self.editor().commandGroup.append(command)
+            if dispatch:
+                command = newLineCommand(self.editor(), doc, (cursor.absoluteCoord().row(), cursor.Coord().col()))
+                self.editor().commandGroup.append(command)
 
             prevBlock = doc.findBlockByNumber(absRow)
 
@@ -2085,16 +2142,23 @@ class TextCursor:
             self.document().lineLog.insert(absRow + 1, block.totalCharacters())
             self.document().lineLog[absRow] = col
 
-            if enumerate: doc.reEnumerate()
+            print("Total Blocks =", self.document().totalBlocks())
 
             cursor.moveTo(visRow + 1, 0)
             self.editor()._maxScrollY += self.editor().cellH
             self.editor().update()
 
-            i += 1
+            cursor.absoluteCoord().setRow(cursor.absoluteCoord().row() + i)
+            cursor.visibleCoord().setRow(cursor.visibleCoord().row() + i)
+
+            i -= 1
+
+        self.document().reEnumerate()
 
         if maxconfig:
             QTimer.singleShot(100, self.editor().maxScrollConfig)
+
+        print("<NEWLINE END>")
 
     def navLeft(self, Anchor = False):
         if self.visibleCoord().col() > 0:
@@ -2178,7 +2242,7 @@ class TextCursor:
         lastBlock = self._doc.blocks()[-1]
         ipRow = visRow
         visRow = min(visRow, lastBlock.blockNumber())
-        print("move at =", visRow)
+        # print("move at =", visRow)
         visRow = max(0, visRow)
         totalCar = self._doc.blocks()[visRow].totalCharacters()
         if visRow == lastBlock.blockNumber() and ipRow != visRow:
@@ -2326,14 +2390,6 @@ class TextCursor:
             return string
         else:
             return None
-
-
-class dummyCursor(TextCursor):
-    def __init__(self, editor, doc, cursType : dummyCursorType = dummyCursorType.UNASSIGNED):
-        super().__init__(editor, doc)
-        self.type = cursType
-        self.cursVisible = False
-        self.selectionVisible = False
 
 
 class textSelection:
